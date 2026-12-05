@@ -1,0 +1,6 @@
+* text=auto eol=lf
+
+# These are byte-pinned upstream files, including the CRLF TypeScript config.
+vendor/bilibili-upstream.js -text
+corresponding-source/bilibili/upstream/** -text
+LICENSES/GPL-3.0-only.txt -text

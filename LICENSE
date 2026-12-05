@@ -1,0 +1,27 @@
+# File licenses
+
+This repository distributes two separate MusicFree plugins. There is no single
+license for the entire repository.
+
+| Files | License |
+| --- | --- |
+| `src/index.js`, `src/lyric-core.js`, `dist/smart-lyric.js` | [MIT](LICENSES/MIT.txt) |
+| `src/bili-sync-addon.js`, `vendor/bilibili-upstream.js`, `dist/bilibili-sync.js` | [GPL-3.0-only](LICENSES/GPL-3.0-only.txt) |
+| `corresponding-source/bilibili/upstream/**`, `corresponding-source/bilibili/patches/**` | [GPL-3.0-only](LICENSES/GPL-3.0-only.txt) |
+| `scripts/build.js`, `scripts/verify-bilibili-source.js`, `test/**` | [MIT](LICENSES/MIT.txt) |
+| `.gitattributes`, `.gitignore`, `LICENSE`, `README.md`, `package.json`, `package-lock.json`, `dist/plugins.json`, `corresponding-source/bilibili/{README.md,package.json,package-lock.json,tsconfig.json}` | [MIT](LICENSES/MIT.txt) for repository-authored material |
+
+Copyright (c) 2026 FthrLinnCdr for repository-authored work. The Bilibili
+baseline and upstream source retain their upstream copyright, author
+(`猫头猫` / `maotoumao`) and license. See the [Bilibili corresponding source
+and rebuild instructions](corresponding-source/bilibili/README.md) for the
+fixed upstream revisions and change notice.
+
+`src/lyric-core.js` remains available independently under MIT. It is included
+under its MIT notice in the combined Bilibili plugin, which is distributed as
+a whole under GPL-3.0-only. The separately distributed Smart Lyric plugin is
+not part of that combined work. MusicFree host libraries and separately
+installed npm dependencies are not bundled and retain their own licenses.
+
+The verbatim license texts are in [`LICENSES/MIT.txt`](LICENSES/MIT.txt) and
+[`LICENSES/GPL-3.0-only.txt`](LICENSES/GPL-3.0-only.txt).

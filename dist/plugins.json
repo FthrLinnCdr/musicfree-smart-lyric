@@ -1,0 +1,14 @@
+{
+  "plugins": [
+    {
+      "name": "智能歌词聚合",
+      "url": "https://fastly.jsdelivr.net/gh/FthrLinnCdr/musicfree-smart-lyric@main/dist/smart-lyric.js",
+      "version": "0.2.1"
+    },
+    {
+      "name": "bilibili",
+      "url": "https://fastly.jsdelivr.net/gh/FthrLinnCdr/musicfree-smart-lyric@main/dist/bilibili-sync.js",
+      "version": "0.3.4-sync"
+    }
+  ]
+}

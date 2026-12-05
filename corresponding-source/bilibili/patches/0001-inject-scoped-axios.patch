@@ -1,0 +1,11 @@
+diff --git a/bilibili/index.js b/bilibili/index.js
+--- a/bilibili/index.js
++++ b/bilibili/index.js
+@@ -1,6 +1,6 @@
+ "use strict";
+ Object.defineProperty(exports, "__esModule", { value: true });
+-const axios_1 = require("axios");
++const axios_1 = scopedAxios || require("axios");
+ const dayjs = require("dayjs");
+ const he = require("he");
+ const CryptoJs = require("crypto-js");

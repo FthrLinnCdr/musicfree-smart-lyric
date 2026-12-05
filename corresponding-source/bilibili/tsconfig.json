@@ -1,0 +1,9 @@
+{
+  "extends": "./upstream/tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "./upstream/plugins",
+    "newLine": "lf",
+    "types": ["node"]
+  },
+  "include": ["./upstream/types/*.d.ts", "./upstream/plugins/bilibili/index.ts"]
+}

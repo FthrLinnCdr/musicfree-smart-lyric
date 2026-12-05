@@ -1,0 +1,21 @@
+{
+  "name": "musicfree-smart-lyric",
+  "version": "0.2.1",
+  "description": "Single-file MusicFree lyric search and Bilibili sync plugins",
+  "license": "SEE LICENSE IN LICENSE",
+  "repository": { "type": "git", "url": "https://github.com/FthrLinnCdr/musicfree-smart-lyric.git" },
+  "scripts": {
+    "test": "node --test test/cleaner.test.js test/sync-calibration.test.js",
+    "test:live": "node --test test/live-smoke.test.js",
+    "build": "node scripts/build.js",
+    "verify:bilibili-source": "node scripts/verify-bilibili-source.js"
+  },
+  "engines": { "node": ">=20.18.1" },
+  "devDependencies": {
+    "axios": "^1.13.2",
+    "cheerio": "1.1.2",
+    "crypto-js": "^4.2.0",
+    "dayjs": "^1.11.0",
+    "he": "^1.2.0"
+  }
+}
