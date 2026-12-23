@@ -72,6 +72,7 @@ const biliNotice = licenseComment(`SPDX-License-Identifier: GPL-3.0-only
 Based on MusicFreePlugins Bilibili v0.3.0 by 猫头猫 (maotoumao) and upstream contributors.
 Upstream copyright retained. Bilibili Sync modifications: Copyright (c) 2026 FthrLinnCdr.
 Modified 2026-12-05 for the v0.3.4-sync distribution: lyric matching, subtitle sync and scoped transport integration.
+Modified 2026-12-23 for v0.3.5-sync: optional playback loudness and true peak metadata.
 The combined plugin is licensed under GNU GPL version 3, without warranty.
 GPL license: ${REPOSITORY}/blob/main/LICENSES/GPL-3.0-only.txt
 Corresponding source and build instructions: ${REPOSITORY}/tree/main/corresponding-source/bilibili
@@ -84,15 +85,23 @@ const smart = `${smartNotice}'use strict';\n${wrappedCore}${replaceOnce(index,
   "require('./lyric-core')", 'lyricCore')}`;
 const boundedUpstream = replaceOnce(upstream, 'const axios_1 = require("axios");',
   'const axios_1 = scopedAxios || require("axios");');
+// Derive the enabled path from the pinned function in the same scope. Keep
+// cookie state, CID lookup, quality selection and request headers identical.
+const measuredSource = replaceOnce(
+  replaceOnce(base.getMediaSource.toString(), 'function getMediaSource(', 'function getMeasuredSource('),
+  'return {\n        url: url,\n        headers: _headers,\n    };',
+  'return syncAddon.withLoudness({ url: url, headers: _headers }, res.data.volume);');
 const bili = `${biliNotice}'use strict';\n${wrappedCore}${inline(addon, 'syncAddon')}
 function loadBilibili(scopedAxios) {
 const module = { exports: {} };
 const exports = module.exports;
 ${boundedUpstream}
-return { plugin: module.exports, getCid, getRid };
+${measuredSource}
+return { plugin: module.exports, getCid, getRid, getMeasuredSource };
 }
 const officialBilibili = loadBilibili();
-module.exports = syncAddon.enhance(officialBilibili.plugin, loadBilibili(syncAddon.boundedAxios()), lyricCore);
+module.exports = syncAddon.enhance(officialBilibili.plugin, loadBilibili(syncAddon.boundedAxios()), lyricCore,
+  officialBilibili.getMeasuredSource);
 `;
 
 const smartPlugin = audit(smart, 'smart-lyric.js', smartDeps);
@@ -107,17 +116,19 @@ assert.equal(JSON.stringify(smartPlugin.supportedSearchType), '["lyric"]');
 assert.equal(typeof smartPlugin.search, 'function');
 assert.equal(typeof smartPlugin.getLyric, 'function');
 assert.equal(biliPlugin.platform, 'bilibili');
-assert.equal(biliPlugin.version, '0.3.4-sync');
+assert.equal(biliPlugin.version, '0.3.5-sync');
 assert.doesNotMatch(bili, /expo\.builtin|getAdapter|unsupported_transport|hasBuiltinMarker/,
   'bilibili-sync.js must not reintroduce host transport gates');
 assert.equal(biliPlugin.srcUrl, BILI_URL);
 assert.ok(biliPlugin.userVariables.some(entry => entry.key === 'sessdata'));
 assert.ok(biliPlugin.userVariables.some(entry => entry.key === 'showSyncStatus'));
+assert.ok(biliPlugin.userVariables.some(entry => entry.key === 'enableLoudness'));
 assert.equal(typeof biliPlugin.getLyric, 'function');
 for (const key of Object.keys(base)) {
   if (key === 'version' || key === 'srcUrl') continue;
   if (typeof base[key] === 'function') {
     assert.equal(typeof biliPlugin[key], 'function', `Lost method ${key}`);
+    if (key === 'getMediaSource') continue;
     assert.equal(biliPlugin[key].toString(), base[key].toString(), `Changed upstream method ${key}`);
   } else {
     assert.equal(JSON.stringify(biliPlugin[key]), JSON.stringify(base[key]), `Lost/changed upstream metadata ${key}`);
@@ -130,7 +141,7 @@ const files = {
   'bilibili-sync.js': bili,
   'plugins.json': JSON.stringify({ plugins: [template(smartPlugin), template(biliPlugin)] }, null, 2) + '\n',
 };
-console.log(`Sandbox audits passed for both artifacts; ${legacyMethods.length} official methods, metadata and transport guard verified.`);
+console.log(`Sandbox audits passed for both artifacts; ${legacyMethods.length - 1} unchanged official methods, playback wrapper, metadata and transport guard verified.`);
 const dist = path.join(root, 'dist');
 for (const dir of (archive ? [dist, archive] : [dist])) fs.mkdirSync(dir, { recursive: true });
 for (const [name, content] of Object.entries(files)) {

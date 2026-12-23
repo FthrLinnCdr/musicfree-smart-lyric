@@ -8,7 +8,7 @@
     {
       "name": "bilibili",
       "url": "https://fastly.jsdelivr.net/gh/FthrLinnCdr/musicfree-smart-lyric@main/dist/bilibili-sync.js",
-      "version": "0.3.4-sync"
+      "version": "0.3.5-sync"
     }
   ]
 }

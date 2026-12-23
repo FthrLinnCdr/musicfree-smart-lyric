@@ -272,10 +272,28 @@ async function matchLyric(core, title, alias, duration) {
   return { rolling: await core.fetchBestRollingLyric(rolling, title || alias), text };
 }
 
-function enhance(official, helpers, core) {
+async function loudnessEnabled() {
+  if (typeof env === 'undefined' || !env) return true;
+  try {
+    const value = (await env.getUserVariables?.())?.enableLoudness;
+    if (value != null) return isStatusEnabled(value);
+  } catch { /* Try the legacy property. */ }
+  try { return isStatusEnabled(env.userVariables?.enableLoudness); }
+  catch { return true; }
+}
+
+function withLoudness(source, volume) {
+  const i = volume?.measured_i;
+  const tp = volume?.measured_tp;
+  if (Number.isFinite(i) && i >= -60 && i < 0) source.loudness = i;
+  if (Number.isFinite(tp) && tp >= -60 && tp <= 6) source.peak = tp;
+  return source;
+}
+
+function enhance(official, helpers, core, getMeasuredSource) {
   return {
     ...official,
-    version: '0.3.4-sync',
+    version: '0.3.5-sync',
     srcUrl: 'https://fastly.jsdelivr.net/gh/FthrLinnCdr/musicfree-smart-lyric@main/dist/bilibili-sync.js',
     userVariables: [
       {
@@ -288,7 +306,16 @@ function enhance(official, helpers, core) {
         name: '歌词首行显示同步状态（默认开启，填 0 关闭）',
         hint: '开启后在歌词第 1 行提示「B站AI校准 +6.5s / B站CC字幕 / SESSDATA失效 / 该视频无B站字幕 / B站字幕失败」等，确认生效后填 0 即可关闭。',
       },
+      {
+        key: 'enableLoudness',
+        name: 'B站响度数据透传（默认开启，填 0 关闭）',
+        hint: '提供响度和真峰值。仅当播放器支持按曲目均衡时才会调音量。填 0、false、off、no 或关闭可恢复原播放逻辑。',
+      },
     ],
+    async getMediaSource(musicItem, quality) {
+      if (!(await loudnessEnabled())) return official.getMediaSource(musicItem, quality);
+      return getMeasuredSource(musicItem, quality);
+    },
     async getLyric(musicItem) {
       const { bvid, aid, title, alias } = musicItem || {};
       let cid = positive(musicItem?.cid);
@@ -360,4 +387,4 @@ function enhance(official, helpers, core) {
   };
 }
 
-module.exports = { enhance, boundedAxios };
+module.exports = { enhance, boundedAxios, withLoudness };

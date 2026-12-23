@@ -5,7 +5,7 @@
   "license": "SEE LICENSE IN LICENSE",
   "repository": { "type": "git", "url": "https://github.com/FthrLinnCdr/musicfree-smart-lyric.git" },
   "scripts": {
-    "test": "node --test test/cleaner.test.js test/sync-calibration.test.js",
+    "test": "node --test test/cleaner.test.js test/sync-calibration.test.js test/loudness.test.js",
     "test:live": "node --test test/live-smoke.test.js",
     "build": "node scripts/build.js",
     "verify:bilibili-source": "node scripts/verify-bilibili-source.js"

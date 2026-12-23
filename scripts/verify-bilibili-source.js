@@ -48,7 +48,7 @@ try {
   const bundle = read(rebuilt, 'dist/bilibili-sync.js');
   const scopedSection = Buffer.concat([
     Buffer.from('const exports = module.exports;\n'), patched,
-    Buffer.from('\nreturn { plugin: module.exports, getCid, getRid };'),
+    Buffer.from('\nasync function getMeasuredSource(musicItem, quality) {'),
   ]);
   assert.ok(bundle.includes(scopedSection),
     `Documented patch does not match the assembled upstream section (patch output SHA-256: ${sha256(patched)})`);

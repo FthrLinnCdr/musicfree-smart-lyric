@@ -147,10 +147,11 @@ test('final enhanced entry preserves the eight upstream methods and behavior for
   const upgraded = setup(legacyFixtures);
   const { plugin } = upgraded;
   assert.equal(plugin.platform, 'bilibili');
-  assert.equal(plugin.version, '0.3.4-sync');
+  assert.equal(plugin.version, '0.3.5-sync');
   assert.equal(plugin.srcUrl, 'https://fastly.jsdelivr.net/gh/FthrLinnCdr/musicfree-smart-lyric@main/dist/bilibili-sync.js');
   assert.ok(plugin.userVariables.some(row => row.key === 'sessdata'));
   assert.ok(plugin.userVariables.some(row => row.key === 'showSyncStatus'));
+  assert.ok(plugin.userVariables.some(row => row.key === 'enableLoudness'));
   assert.equal(typeof plugin.getLyric, 'function');
   for (const name of ['primaryKey', 'hints', 'supportedSearchType']) assert.deepEqual(plain(plugin[name]), plain(old.plugin[name]));
   const cases = [
@@ -161,7 +162,7 @@ test('final enhanced entry preserves the eight upstream methods and behavior for
   ];
   assert.deepEqual([...new Set(cases.map(([name]) => name))], officialMethods);
   for (const [name, args] of cases) {
-    assert.equal(plugin[name].toString(), old.plugin[name].toString(), name);
+    if (name !== 'getMediaSource') assert.equal(plugin[name].toString(), old.plugin[name].toString(), name);
     const actual = plain(await plugin[name](...args));
     const expected = plain(await old.plugin[name](...args));
     assert.deepEqual(actual, expected, name);

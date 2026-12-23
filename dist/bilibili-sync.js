@@ -3,6 +3,7 @@
  * Based on MusicFreePlugins Bilibili v0.3.0 by 猫头猫 (maotoumao) and upstream contributors.
  * Upstream copyright retained. Bilibili Sync modifications: Copyright (c) 2026 FthrLinnCdr.
  * Modified 2026-12-05 for the v0.3.4-sync distribution: lyric matching, subtitle sync and scoped transport integration.
+ * Modified 2026-12-23 for v0.3.5-sync: optional playback loudness and true peak metadata.
  * The combined plugin is licensed under GNU GPL version 3, without warranty.
  * GPL license: https://github.com/FthrLinnCdr/musicfree-smart-lyric/blob/main/LICENSES/GPL-3.0-only.txt
  * Corresponding source and build instructions: https://github.com/FthrLinnCdr/musicfree-smart-lyric/tree/main/corresponding-source/bilibili
@@ -835,10 +836,28 @@ async function matchLyric(core, title, alias, duration) {
   return { rolling: await core.fetchBestRollingLyric(rolling, title || alias), text };
 }
 
-function enhance(official, helpers, core) {
+async function loudnessEnabled() {
+  if (typeof env === 'undefined' || !env) return true;
+  try {
+    const value = (await env.getUserVariables?.())?.enableLoudness;
+    if (value != null) return isStatusEnabled(value);
+  } catch { /* Try the legacy property. */ }
+  try { return isStatusEnabled(env.userVariables?.enableLoudness); }
+  catch { return true; }
+}
+
+function withLoudness(source, volume) {
+  const i = volume?.measured_i;
+  const tp = volume?.measured_tp;
+  if (Number.isFinite(i) && i >= -60 && i < 0) source.loudness = i;
+  if (Number.isFinite(tp) && tp >= -60 && tp <= 6) source.peak = tp;
+  return source;
+}
+
+function enhance(official, helpers, core, getMeasuredSource) {
   return {
     ...official,
-    version: '0.3.4-sync',
+    version: '0.3.5-sync',
     srcUrl: 'https://fastly.jsdelivr.net/gh/FthrLinnCdr/musicfree-smart-lyric@main/dist/bilibili-sync.js',
     userVariables: [
       {
@@ -851,7 +870,16 @@ function enhance(official, helpers, core) {
         name: '歌词首行显示同步状态（默认开启，填 0 关闭）',
         hint: '开启后在歌词第 1 行提示「B站AI校准 +6.5s / B站CC字幕 / SESSDATA失效 / 该视频无B站字幕 / B站字幕失败」等，确认生效后填 0 即可关闭。',
       },
+      {
+        key: 'enableLoudness',
+        name: 'B站响度数据透传（默认开启，填 0 关闭）',
+        hint: '提供响度和真峰值。仅当播放器支持按曲目均衡时才会调音量。填 0、false、off、no 或关闭可恢复原播放逻辑。',
+      },
     ],
+    async getMediaSource(musicItem, quality) {
+      if (!(await loudnessEnabled())) return official.getMediaSource(musicItem, quality);
+      return getMeasuredSource(musicItem, quality);
+    },
     async getLyric(musicItem) {
       const { bvid, aid, title, alias } = musicItem || {};
       let cid = positive(musicItem?.cid);
@@ -923,7 +951,7 @@ function enhance(official, helpers, core) {
   };
 }
 
-module.exports = { enhance, boundedAxios };
+module.exports = { enhance, boundedAxios, withLoudness };
 
 return module.exports;
 })({ exports: {} });
@@ -1526,7 +1554,64 @@ module.exports = {
     getMusicComments
 };
 
-return { plugin: module.exports, getCid, getRid };
+async function getMeasuredSource(musicItem, quality) {
+    var _a, _b, _c, _d, _e, _f;
+    let cid = musicItem.cid;
+    if (!cid) {
+        cid = (await getCid(musicItem.bvid, musicItem.aid)).data.cid;
+    }
+    const _params = musicItem.bvid
+        ? {
+            bvid: musicItem.bvid,
+        }
+        : {
+            aid: musicItem.aid,
+        };
+    const res = (await axios_1.default.get("https://api.bilibili.com/x/player/playurl", {
+        headers: headers,
+        params: Object.assign(Object.assign({}, _params), { cid: cid, fnval: 16 }),
+    })).data;
+    let url;
+    if (res.data.dash) {
+        const audios = res.data.dash.audio;
+        audios.sort((a, b) => a.bandwidth - b.bandwidth);
+        const len = audios.length;
+        switch (quality) {
+            case "low":
+                url = (_a = audios[0]) === null || _a === void 0 ? void 0 : _a.baseUrl;
+                break;
+            case "standard":
+                url = (_b = audios[Math.min(1, len - 1)]) === null || _b === void 0 ? void 0 : _b.baseUrl;
+                break;
+            case "high":
+                url = (_c = audios[Math.min(2, len - 1)]) === null || _c === void 0 ? void 0 : _c.baseUrl;
+                break;
+            case "super":
+                url = (_d = audios[len - 1]) === null || _d === void 0 ? void 0 : _d.baseUrl;
+                break;
+        }
+        if (!url) {
+            url = (_e = audios[len - 1]) === null || _e === void 0 ? void 0 : _e.baseUrl;
+        }
+    }
+    else {
+        url = res.data.durl[0].url;
+    }
+    const hostUrl = url.substring(url.indexOf("/") + 2);
+    const _headers = {
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/89.0.4389.90 Safari/537.36 Edg/89.0.774.63",
+        accept: "*/*",
+        host: hostUrl.substring(0, hostUrl.indexOf("/")),
+        "accept-encoding": "gzip, deflate, br",
+        connection: "keep-alive",
+        referer: "https://www.bilibili.com/video/".concat((_f = (musicItem.bvid !== null && musicItem.bvid !== undefined
+            ? musicItem.bvid
+            : musicItem.aid)) !== null && _f !== void 0 ? _f : ""),
+    };
+    return syncAddon.withLoudness({ url: url, headers: _headers }, res.data.volume);
+}
+return { plugin: module.exports, getCid, getRid, getMeasuredSource };
 }
 const officialBilibili = loadBilibili();
-module.exports = syncAddon.enhance(officialBilibili.plugin, loadBilibili(syncAddon.boundedAxios()), lyricCore);
+module.exports = syncAddon.enhance(officialBilibili.plugin, loadBilibili(syncAddon.boundedAxios()), lyricCore,
+  officialBilibili.getMeasuredSource);

@@ -23,7 +23,7 @@ before(() => {
     assert.deepEqual(JSON.parse(fs.readFileSync(path.join(archive, 'plugins.json'), 'utf8')), {
       plugins: [
         { name: '智能歌词聚合', url: SMART_URL, version: '0.2.1' },
-        { name: 'bilibili', url: BILI_URL, version: '0.3.4-sync' },
+        { name: 'bilibili', url: BILI_URL, version: '0.3.5-sync' },
       ],
     });
   }
